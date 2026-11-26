@@ -1,0 +1,31 @@
+#!/usr/bin/env sh
+# Git pre-commit hook: block commits containing detected secrets.
+# Copy to .git/hooks/pre-commit and make executable (chmod +x .git/hooks/pre-commit).
+
+SCRIPT_DIR="$(git rev-parse --show-toplevel)/scripts"
+SCANNER="${AGENT_NO_LEAK_SCANNER:-$SCRIPT_DIR/scan.py}"
+
+if [ ! -f "$SCANNER" ]; then
+  echo "agent-no-leak: scanner not found at $SCANNER (set AGENT_NO_LEAK_SCANNER)" >&2
+  exit 0
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+  PY=python3
+elif command -v python >/dev/null 2>&1; then
+  PY=python
+else
+  echo "agent-no-leak: python not found, skipping pre-commit scan" >&2
+  exit 0
+fi
+
+"$PY" "$SCANNER" --staged
+STATUS=$?
+
+if [ "$STATUS" -eq 1 ]; then
+  echo "" >&2
+  echo "Commit blocked: remove the secret or mark intentional test values with 'no-leak:ignore'." >&2
+  exit 1
+fi
+
+exit "$STATUS"

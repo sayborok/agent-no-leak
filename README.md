@@ -17,7 +17,7 @@ Clone the repo into your agent's skills directory (or symlink it):
 
 ```bash
 # Example: Claude Code / Codex / Antigravity user skills directory
-git clone https://github.com/<your-username>/agent-no-leak.git ~/.claude/skills/agent-no-leak
+git clone https://github.com/sayborok/agent-no-leak.git ~/.claude/skills/agent-no-leak
 ```
 
 For workspace-local use, drop the folder under `.cursor/skills/agent-no-leak` or `.agents/skills/agent-no-leak` depending on your tool.
@@ -49,7 +49,7 @@ python3 scripts/scan.py --redact --redact-style partial .env
 python3 scripts/scan.py --staged --json
 ```
 
-Exit codes: `0` = clean, `1` = findings detected, `2` = error.
+Exit codes: `0` = clean, `1` = findings detected, `2` = error (or findings in `--hook` mode).
 
 ## Hook Setup
 
@@ -64,7 +64,7 @@ If the scanner lives outside the repo, export `AGENT_NO_LEAK_SCANNER=/path/to/ag
 
 ### Agent Hooks (Claude Code / compatible)
 
-See `hooks/claude-hook.json` for a minimal `UserPromptSubmit` / `PreToolUse` configuration that pipes input through `scan.py --stdin` and blocks when exit code is `1`.
+See `hooks/claude-hook.json` for a minimal `UserPromptSubmit` / `PreToolUse` configuration that pipes input through `scan.py --stdin --hook` (writes findings to `stderr` and exits `2` to block).
 
 ## Customization & Ignoring False Positives
 

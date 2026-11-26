@@ -171,6 +171,12 @@ def scan_text(
                 group_idx = rule["group"]
                 val = match.group(group_idx)
                 start, end = match.span(group_idx)
+                if val is None and match.lastindex and match.lastindex > group_idx:
+                    for idx in range(group_idx + 1, match.lastindex + 1):
+                        if match.group(idx) is not None:
+                            val = match.group(idx)
+                            start, end = match.span(idx)
+                            break
 
                 if not val or is_allowlisted(val, allowlist):
                     continue
@@ -181,7 +187,7 @@ def scan_text(
                     if validator_fn and not validator_fn(val):
                         continue
 
-                if any(s <= start and end <= e for s, e in covered_spans):
+                if any(not (end <= s or start >= e) for s, e in covered_spans):
                     continue
 
                 covered_spans.append((start, end))
@@ -203,7 +209,7 @@ def scan_text(
             for match in ENTROPY_CANDIDATE_RE.finditer(line):
                 val = match.group(1)
                 start, end = match.span(1)
-                if any(s <= start and end <= e for s, e in covered_spans):
+                if any(not (end <= s or start >= e) for s, e in covered_spans):
                     continue
                 if is_allowlisted(val, allowlist):
                     continue
@@ -292,6 +298,8 @@ def scan_staged_git(
         ["git", "diff", "--cached", "--unified=0", "--no-color"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if proc.returncode != 0:
@@ -386,12 +394,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output findings as JSON.",
     )
     p.add_argument(
+        "--hook",
+        action="store_true",
+        help="Agent hook mode: write findings to stderr and exit 2 to block.",
+    )
+    p.add_argument(
         "--rules",
         type=Path,
         default=DEFAULT_RULES_PATH,
         help="Path to custom patterns.json file.",
     )
     return p
+
+
+def emit_findings(findings: list[Finding], as_json: bool, hook_mode: bool) -> int:
+    output = (
+        json.dumps([f.to_public_dict() for f in findings], indent=2)
+        if as_json
+        else format_human(findings)
+    )
+    if hook_mode:
+        if findings:
+            print(output, file=sys.stderr)
+            return 2
+        return 0
+    print(output)
+    return 1 if findings else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -418,11 +446,7 @@ def main(argv: list[str] | None = None) -> int:
         except RuntimeError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-        if args.as_json:
-            print(json.dumps([f.to_public_dict() for f in findings], indent=2))
-        else:
-            print(format_human(findings))
-        return 1 if findings else 0
+        return emit_findings(findings, args.as_json, args.hook)
 
     if use_stdin:
         text = sys.stdin.read()
@@ -437,17 +461,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.redact:
             sys.stdout.write(redact_text(text, findings, style=args.redact_style))
             return 0
-        if args.as_json:
-            print(json.dumps([f.to_public_dict() for f in findings], indent=2))
-        else:
-            print(format_human(findings))
-        return 1 if findings else 0
+        return emit_findings(findings, args.as_json, args.hook)
 
     if not args.paths:
         parser.print_help(sys.stderr)
         return 2
 
     targets = [Path(p) for p in args.paths]
+    missing = [t for t in targets if not t.exists()]
+    if missing:
+        for m in missing:
+            print(f"error: path not found: {m}", file=sys.stderr)
+        return 2
 
     if args.redact:
         if len(targets) != 1 or not targets[0].is_file():
@@ -488,12 +513,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
 
-    if args.as_json:
-        print(json.dumps([f.to_public_dict() for f in all_findings], indent=2))
-    else:
-        print(format_human(all_findings))
-
-    return 1 if all_findings else 0
+    return emit_findings(all_findings, args.as_json, args.hook)
 
 
 if __name__ == "__main__":

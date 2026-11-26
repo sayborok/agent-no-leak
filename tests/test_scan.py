@@ -29,6 +29,8 @@ class ScannerTests(unittest.TestCase):
             ("stripe-key", "STRIPE=" + "sk_" + "live_" + "51Nx8c7v6b5n4m3k2j1h0g9f8d7s6a5p"),
             ("slack-token", "SLACK=" + "xox" + "b-" + "123456789012-123456789012-aBcDeFgHiJkLmNoPqRsTuVwX"),
             ("db-connection-string", "DATABASE_URL=postgres://admin:S3cr3tP4ss!@db.internal:5432/app"),  # no-leak:ignore
+            ("db-connection-string", "REDIS_URL=redis://:s3cr3tP4ssword@localhost:6379/0"),  # no-leak:ignore
+            ("generic-secret-assignment", "API_KEY=my_unquoted_secret_1234"),  # no-leak:ignore
             ("private-key", "-----BEGIN " + "RSA PRIVATE KEY-----"),
         ]
         for expected_id, line in samples:
@@ -46,6 +48,8 @@ class ScannerTests(unittest.TestCase):
                 'commit_sha = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"',
                 'request_id = "550e8400-e29b-41d4-a716-446655440000"',
                 'endpoint = "https://api.service.internal/v2/webhooks/status"',
+                "api_key = process.env.OPENAI_API_KEY",
+                "secret_key = os.environ.get('SECRET_KEY')",
             ]
         )
         hits = scan.scan_text(benign, self.secret_rules, self.allowlist)
@@ -124,6 +128,39 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(len(payload), 1)
         self.assertEqual(payload[0]["rule_id"], "github-token")
         self.assertNotIn(fake_key, proc.stdout)
+
+    def test_cli_hook_mode_and_missing_path(self):
+        fake_key = "ghp_" + "9kLmNoPqRsTuVwXyZ0123456789AbCdEfGhI"
+        blocked = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "scan.py"), "--stdin", "--hook"],
+            input=f"token={fake_key}\n",
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(blocked.returncode, 2)
+        self.assertEqual(blocked.stdout, "")
+        self.assertIn("github-token", blocked.stderr)
+
+        clean = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "scan.py"), "--stdin", "--hook"],
+            input="hello world\n",
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(clean.returncode, 0)
+        self.assertEqual(clean.stdout, "")
+        self.assertEqual(clean.stderr, "")
+
+        missing = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "scan.py"), "does_not_exist.txt"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("path not found", missing.stderr)
 
 
 if __name__ == "__main__":

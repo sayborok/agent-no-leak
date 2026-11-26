@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 /path/to/agent-no-leak/scripts/scan.py --stdin"
+            "command": "python3 /path/to/agent-no-leak/scripts/scan.py --stdin --hook"
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 /path/to/agent-no-leak/scripts/scan.py --stdin"
+            "command": "python3 /path/to/agent-no-leak/scripts/scan.py --stdin --hook"
           }
         ]
       }

@@ -1,0 +1,205 @@
+{
+  "secrets": [
+    {
+      "id": "anthropic-key",
+      "label": "Anthropic API Key",
+      "regex": "\\bsk-ant-(?:api\\d{2}-)?[A-Za-z0-9_-]{20,}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "openai-key",
+      "label": "OpenAI API Key",
+      "regex": "\\bsk-(?!ant-)(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "aws-access-key",
+      "label": "AWS Access Key ID",
+      "regex": "\\b(?:AKIA|ASIA|AIDA|AROA)[0-9A-Z]{16}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "aws-secret-key",
+      "label": "AWS Secret Access Key",
+      "regex": "(?i)aws[_-]?secret[_-]?(?:access[_-]?)?key\\s*[:=]\\s*['\"]?([A-Za-z0-9/+=]{40})['\"]?",
+      "group": 1,
+      "severity": "high"
+    },
+    {
+      "id": "github-token",
+      "label": "GitHub Token",
+      "regex": "\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}\\b|\\bgithub_pat_[A-Za-z0-9_]{22,82}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "google-api-key",
+      "label": "Google API Key",
+      "regex": "\\bAIza[0-9A-Za-z_-]{35}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "stripe-key",
+      "label": "Stripe Live Key",
+      "regex": "\\b(?:sk|rk)_live_[0-9A-Za-z]{24,}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "slack-token",
+      "label": "Slack Token",
+      "regex": "\\bxox[baprs]-[0-9A-Za-z-]{10,}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "slack-webhook",
+      "label": "Slack Webhook URL",
+      "regex": "https://hooks\\.slack\\.com/services/T[A-Z0-9]{8,}/B[A-Z0-9]{8,}/[A-Za-z0-9]{20,}",
+      "severity": "high"
+    },
+    {
+      "id": "huggingface-token",
+      "label": "Hugging Face Token",
+      "regex": "\\bhf_[A-Za-z0-9]{30,}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "groq-key",
+      "label": "Groq API Key",
+      "regex": "\\bgsk_[A-Za-z0-9]{40,}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "sendgrid-key",
+      "label": "SendGrid API Key",
+      "regex": "\\bSG\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{43}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "private-key",
+      "label": "Private Key Block",
+      "regex": "-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----",
+      "severity": "high"
+    },
+    {
+      "id": "db-connection-string",
+      "label": "Database URL with Credentials",
+      "regex": "\\b(?:postgres|postgresql|mysql|mariadb|mongodb|mongodb\\+srv|redis|rediss|amqp|amqps)://[^\\s:/'\"]+:([^\\s@/'\"]+)@[^\\s/'\"]+",
+      "group": 1,
+      "severity": "high"
+    },
+    {
+      "id": "jwt-token",
+      "label": "JWT Token",
+      "regex": "\\beyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b",
+      "severity": "medium"
+    },
+    {
+      "id": "generic-secret-assignment",
+      "label": "Hardcoded Secret Assignment",
+      "regex": "(?i)\\b(?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|private[_-]?key|client[_-]?secret|webhook[_-]?secret|db[_-]?pass(?:word)?)\\s*[:=]\\s*['\"]([A-Za-z0-9_\\-./+=]{16,})['\"]",
+      "group": 1,
+      "severity": "medium"
+    },
+    {
+      "id": "bearer-token",
+      "label": "Bearer Authorization Header",
+      "regex": "(?i)Authorization\\s*[:=]\\s*['\"]?Bearer\\s+([A-Za-z0-9_\\-.]{20,})",
+      "group": 1,
+      "severity": "medium"
+    }
+  ],
+  "pii": [
+    {
+      "id": "pii-email",
+      "label": "Email Address",
+      "regex": "\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b",
+      "severity": "medium"
+    },
+    {
+      "id": "pii-credit-card",
+      "label": "Credit Card Number",
+      "regex": "\\b(?:\\d[ -]*?){13,19}\\b",
+      "validator": "luhn",
+      "severity": "high"
+    },
+    {
+      "id": "pii-ssn",
+      "label": "US SSN",
+      "regex": "\\b(?!000|666|9\\d\\d)\\d{3}-(?!00)\\d{2}-(?!0000)\\d{4}\\b",
+      "severity": "high"
+    },
+    {
+      "id": "pii-tr-id",
+      "label": "Turkish National ID",
+      "regex": "\\b[1-9]\\d{10}\\b",
+      "validator": "tr_id",
+      "severity": "high"
+    },
+    {
+      "id": "pii-phone",
+      "label": "Phone Number",
+      "regex": "(?<!\\w)\\+\\d{1,3}[\\s.-]?(?:\\(\\d{2,4}\\)|\\d{2,4})[\\s.-]?\\d{3,4}[\\s.-]?\\d{2,4}(?:[\\s.-]?\\d{2,4})?\\b",
+      "severity": "low"
+    }
+  ],
+  "allowlist_substrings": [
+    "example",
+    "changeme",
+    "your_api_key",
+    "your-api-key",
+    "your_key",
+    "your-key",
+    "replace_me",
+    "replace-me",
+    "placeholder",
+    "redacted",
+    "insert_here",
+    "dummy",
+    "fake_key",
+    "test_key",
+    "sample_key",
+    "xxxx",
+    "00000000"
+  ],
+  "ignored_dirs": [
+    ".git",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "dist",
+    "build",
+    ".next",
+    ".cache",
+    "vendor"
+  ],
+  "ignored_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".svg",
+    ".pdf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".mp4",
+    ".mp3",
+    ".exe",
+    ".dll",
+    ".so",
+    ".pyc",
+    ".lock"
+  ],
+  "ignored_files": [
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "poetry.lock",
+    "Cargo.lock"
+  ]
+}
